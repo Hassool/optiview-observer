@@ -17,6 +17,8 @@ export async function GET(req: NextRequest) {
     filename: backups.filename,
     sizeBytes: backups.sizeBytes,
     uploadedAt: backups.uploadedAt,
+    type: backups.type,
+    name: backups.name,
   })
     .from(backups)
     .where(eq(backups.shopId, shopId))

@@ -9,11 +9,15 @@ export default function ParametresPage() {
   const [copied, setCopied] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [displayKey, setDisplayKey] = useState('••••••••••••••••••••••••••••••••');
+  const [autoDelete, setAutoDelete] = useState(false);
 
   useEffect(() => {
     fetch('/api/auth/me').then(r => r.json()).then(d => {
       setShopName(d.shopName ?? '');
       setEmail(d.email ?? '');
+    });
+    fetch('/api/settings').then(r => r.json()).then(d => {
+      setAutoDelete(d.autoDeleteManualBackups ?? false);
     });
   }, []);
 
@@ -64,6 +68,24 @@ export default function ParametresPage() {
         </div>
         <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
           Pour des raisons de sécurité, la clé est masquée. Contactez le support si vous l'avez perdue.
+        </p>
+      </div>
+
+      {/* Backup Settings */}
+      <div className="card" style={{ padding: 24, marginBottom: 16 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text)' }}>
+          <RefreshCw size={18} color="var(--gold)" /> Sauvegardes
+        </h2>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14, color: 'var(--text)' }}>
+          <input type="checkbox" checked={autoDelete} onChange={e => {
+            const val = e.target.checked;
+            setAutoDelete(val);
+            fetch('/api/settings', { method: 'POST', body: JSON.stringify({ autoDeleteManualBackups: val }) });
+          }} style={{ width: 16, height: 16, accentColor: 'var(--gold)' }} />
+          Supprimer automatiquement les anciennes sauvegardes manuelles (limite de 2)
+        </label>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '6px 0 0 26px' }}>
+          Si désactivé, l'application de bureau vous demandera confirmation avant de remplacer la plus ancienne.
         </p>
       </div>
 

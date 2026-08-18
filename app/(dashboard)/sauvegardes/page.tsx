@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { HardDrive, Download, Trash2, Loader2, CloudOff, RefreshCw } from 'lucide-react';
 
 interface Backup {
-  id: number; filename: string; sizeBytes: number; uploadedAt: string;
+  id: number; filename: string; sizeBytes: number; uploadedAt: string; type: string; name: string | null;
 }
 
 function fmt(bytes: number) {
@@ -87,7 +87,16 @@ export default function SauvegardesPage() {
                 <HardDrive size={18} color="var(--gold)" />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)', marginBottom: 2 }}>{b.filename}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>
+                    {b.type === 'manual' && b.name ? b.name : b.filename}
+                  </div>
+                  {b.type === 'manual' ? (
+                    <span className="badge badge-blue">Manuel</span>
+                  ) : (
+                    <span className="badge badge-gray">Automatique</span>
+                  )}
+                </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmt(b.sizeBytes)} · {timeAgo(b.uploadedAt)} ({new Date(b.uploadedAt).toLocaleString('fr-FR')})</div>
               </div>
               <div style={{ display: 'flex', gap: 6 }}>

@@ -11,6 +11,7 @@ export const shops = pgTable('shops', {
   deviceUuid: text('device_uuid'),
   createdAt: timestamp('created_at').defaultNow(),
   lastBackupAt: timestamp('last_backup_at'),
+  autoDeleteManualBackups: boolean('auto_delete_manual_backups').default(false),
 });
 
 export const backups = pgTable('backups', {
@@ -20,6 +21,8 @@ export const backups = pgTable('backups', {
   filename: text('filename').notNull(),
   sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
   uploadedAt: timestamp('uploaded_at').defaultNow(),
+  type: text('type').notNull().default('automatic'),
+  name: text('name'),
 });
 
 // ─── Mirrored Business Tables ─────────────────────────────────────────────────

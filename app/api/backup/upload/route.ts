@@ -29,16 +29,52 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
     const dataRaw = formData.get('data') as string | null;
+    const type = (formData.get('type') as string) || 'automatic';
+    const name = formData.get('name') as string | null;
+    const overwrite = formData.get('overwrite') === 'true';
 
     if (!file) return NextResponse.json({ error: 'Fichier manquant.' }, { status: 400, headers: corsHeaders });
     if (!dataRaw) return NextResponse.json({ error: 'Données manquantes.' }, { status: 400, headers: corsHeaders });
 
     const parsedPayload = JSON.parse(dataRaw);
-    const businessData = parsedPayload.data || parsedPayload; // fallback in case it's sent directly
+    const businessData = parsedPayload.data || parsedPayload;
+
+    // Check limits based on type
+    const existingBackups = await db.select().from(backups)
+      .where(eq(backups.shopId, auth.shopId))
+      .orderBy(backups.uploadedAt);
+      
+    const typeBackups = existingBackups.filter(b => b.type === type);
+
+    if (type === 'automatic' && typeBackups.length >= 2) {
+      // Keep only 1, so the new one makes it 2
+      const toDeleteCount = typeBackups.length - 1;
+      for (let i = 0; i < toDeleteCount; i++) {
+        const b = typeBackups[i];
+        try { await deleteFromR2(b.r2Key); } catch (e) { console.error('Failed to delete old auto backup from R2', e); }
+        await db.delete(backups).where(eq(backups.id, b.id));
+      }
+    } else if (type === 'manual' && typeBackups.length >= 2) {
+      // For manual, check the shop settings
+      const [shop] = await db.select({ autoDelete: shops.autoDeleteManualBackups }).from(shops).where(eq(shops.id, auth.shopId)).limit(1);
+      const autoDelete = shop?.autoDelete ?? false;
+
+      if (!autoDelete && !overwrite) {
+        return NextResponse.json({ error: 'LIMIT_REACHED', message: 'You already have 2 manual backups. Please delete the oldest one to proceed.' }, { status: 409, headers: corsHeaders });
+      }
+
+      // Delete the oldest manual backups to make room for 1
+      const toDeleteCount = typeBackups.length - 1;
+      for (let i = 0; i < toDeleteCount; i++) {
+        const b = typeBackups[i];
+        try { await deleteFromR2(b.r2Key); } catch (e) { console.error('Failed to delete old manual backup from R2', e); }
+        await db.delete(backups).where(eq(backups.id, b.id));
+      }
+    }
 
     // 1. Upload file to R2
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const filename = `${timestamp}.optibackup`;
+    const filename = `${timestamp}-${type}.optibackup`;
     const r2Key = `backups/${auth.shopId}/${filename}`;
     const fileBuffer = Buffer.from(await file.arrayBuffer());
     await uploadToR2(r2Key, fileBuffer, 'application/octet-stream');
@@ -49,6 +85,8 @@ export async function POST(req: NextRequest) {
       r2Key,
       filename,
       sizeBytes: fileBuffer.length,
+      type,
+      name: type === 'manual' ? name : null,
     }).returning({ id: backups.id });
 
     // 3. Update shop last backup timestamp
@@ -57,7 +95,7 @@ export async function POST(req: NextRequest) {
     // 4. Upsert all business data
     await upsertTableData(auth.shopId, businessData);
 
-    return NextResponse.json({ success: true, backupId: backup.id, filename }, { headers: corsHeaders });
+    return NextResponse.json({ success: true, backupId: backup.id, filename, type }, { headers: corsHeaders });
   } catch (err) {
     console.error('[backup/upload]', err);
     return NextResponse.json({ error: 'Erreur lors de la sauvegarde.' }, { status: 500, headers: corsHeaders });
