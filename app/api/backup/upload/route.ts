@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateApiKey, unauthorizedResponse } from '@/lib/api-auth';
-import { uploadToR2 } from '@/lib/r2';
+import { uploadToR2, deleteFromR2 } from '@/lib/r2';
 import { db } from '@/lib/db';
 import { backups, shops, obClients, obPrescriptions, obInvoices, obInvoiceItems, obInvoicePayments, obInventory, obInventoryBatches, obProviders, obExpenses, obAppointments, obAppointmentItems } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
