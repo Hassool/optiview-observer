@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { obInvoices, obInvoiceItems, obInvoicePayments } from '@/lib/schema';
-import { eq, and, gte, lte, desc } from 'drizzle-orm';
+import { eq, and, gte, lte, desc, sql } from 'drizzle-orm';
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -21,11 +21,17 @@ export async function GET(req: NextRequest) {
   if (from) conditions.push(gte(obInvoices.dateCreated, from));
   if (to) conditions.push(lte(obInvoices.dateCreated, to));
 
+  const where = and(...conditions);
+
+  const [totalRes] = await db.select({ count: sql<number>`count(*)` }).from(obInvoices).where(where);
+  const total = Number(totalRes.count);
+  const totalPages = Math.ceil(total / limit);
+
   const rows = await db.select().from(obInvoices)
-    .where(and(...conditions))
+    .where(where)
     .orderBy(desc(obInvoices.dateCreated))
     .limit(limit)
     .offset(offset);
 
-  return NextResponse.json({ invoices: rows, page, limit });
+  return NextResponse.json({ invoices: rows, page, limit, totalPages });
 }

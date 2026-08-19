@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Search, User, Phone, Building2, ChevronDown, ChevronUp, MessageCircle } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
+import { Pagination } from '@/components/Pagination';
 
 interface Client {
   id: number; desktopId: number; fullName: string; phone: string | null;
@@ -14,6 +15,7 @@ export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [expanded, setExpanded] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -22,6 +24,7 @@ export default function ClientsPage() {
     const res = await fetch(`/api/clients?${params}`);
     const data = await res.json();
     setClients(data.clients ?? []);
+    setTotalPages(data.totalPages ?? 1);
     setLoading(false);
   }, [debouncedSearch, page]);
 
@@ -95,11 +98,7 @@ export default function ClientsPage() {
       </div>
 
       {/* Pagination */}
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 20 }}>
-        <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="btn-secondary">Précédent</button>
-        <span style={{ padding: '9px 14px', fontSize: 14, color: 'var(--text-muted)' }}>Page {page}</span>
-        <button onClick={() => setPage(p => p + 1)} disabled={clients.length < 25} className="btn-secondary">Suivant</button>
-      </div>
+      <Pagination page={page} totalPages={totalPages} setPage={setPage} />
     </div>
   );
 }

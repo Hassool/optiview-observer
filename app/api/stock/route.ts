@@ -21,11 +21,17 @@ export async function GET(req: NextRequest) {
   if (category) conditions.push(eq(obInventory.category, category));
   if (lowStock) conditions.push(lte(obInventory.stockCount, 2));
 
+  const where = and(...conditions);
+
+  const [totalRes] = await db.select({ count: sql<number>`count(*)` }).from(obInventory).where(where);
+  const total = Number(totalRes.count);
+  const totalPages = Math.ceil(total / limit);
+
   const rows = await db.select().from(obInventory)
-    .where(and(...conditions))
+    .where(where)
     .orderBy(asc(obInventory.name))
     .limit(limit)
     .offset(offset);
 
-  return NextResponse.json({ items: rows, page, limit });
+  return NextResponse.json({ items: rows, page, limit, totalPages });
 }

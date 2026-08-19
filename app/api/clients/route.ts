@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { obClients } from '@/lib/schema';
-import { eq, and, ilike, or, desc, asc } from 'drizzle-orm';
+import { eq, and, ilike, or, desc, asc, sql } from 'drizzle-orm';
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -25,11 +25,15 @@ export async function GET(req: NextRequest) {
       )
     : and(eq(obClients.shopId, session.shopId), eq(obClients.isArchived, false));
 
+  const [totalRes] = await db.select({ count: sql<number>`count(*)` }).from(obClients).where(where);
+  const total = Number(totalRes.count);
+  const totalPages = Math.ceil(total / limit);
+
   const rows = await db.select().from(obClients)
     .where(where)
     .orderBy(asc(obClients.fullName))
     .limit(limit)
     .offset(offset);
 
-  return NextResponse.json({ clients: rows, page, limit });
+  return NextResponse.json({ clients: rows, page, limit, totalPages });
 }

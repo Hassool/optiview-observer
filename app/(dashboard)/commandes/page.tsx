@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import { FileText, ChevronDown, ChevronUp, Filter } from 'lucide-react';
+import { Pagination } from '@/components/Pagination';
 
 interface Invoice {
   id: number; desktopId: number; orderNumber: string; clientDesktopId: number;
@@ -22,6 +23,7 @@ export default function CommandesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [status, setStatus] = useState('');
   const [expanded, setExpanded] = useState<number | null>(null);
 
@@ -32,6 +34,7 @@ export default function CommandesPage() {
     const res = await fetch(`/api/commandes?${params}`);
     const data = await res.json();
     setInvoices(data.invoices ?? []);
+    setTotalPages(data.totalPages ?? 1);
     setLoading(false);
   }, [page, status]);
 
@@ -93,11 +96,7 @@ export default function CommandesPage() {
         ))}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 20 }}>
-        <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="btn-secondary">Précédent</button>
-        <span style={{ padding: '9px 14px', fontSize: 14, color: 'var(--text-muted)' }}>Page {page}</span>
-        <button onClick={() => setPage(p => p + 1)} disabled={invoices.length < 25} className="btn-secondary">Suivant</button>
-      </div>
+      <Pagination page={page} totalPages={totalPages} setPage={setPage} />
     </div>
   );
 }

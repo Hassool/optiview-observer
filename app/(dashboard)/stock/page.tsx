@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import { Search, Package, AlertTriangle } from 'lucide-react';
+import { Pagination } from '@/components/Pagination';
 
 interface Item {
   id: number; desktopId: number; name: string; itemType: string | null; category: string | null;
@@ -15,6 +16,7 @@ export default function StockPage() {
   const [search, setSearch] = useState('');
   const [lowStock, setLowStock] = useState(false);
   const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -22,6 +24,7 @@ export default function StockPage() {
     const res = await fetch(`/api/stock?${params}`);
     const data = await res.json();
     setItems(data.items ?? []);
+    setTotalPages(data.totalPages ?? 1);
     setLoading(false);
   }, [search, page, lowStock]);
 
@@ -81,11 +84,7 @@ export default function StockPage() {
         ))}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 20 }}>
-        <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="btn-secondary">Précédent</button>
-        <span style={{ padding: '9px 14px', fontSize: 14, color: 'var(--text-muted)' }}>Page {page}</span>
-        <button onClick={() => setPage(p => p + 1)} disabled={items.length < 30} className="btn-secondary">Suivant</button>
-      </div>
+      <Pagination page={page} totalPages={totalPages} setPage={setPage} />
     </div>
   );
 }
